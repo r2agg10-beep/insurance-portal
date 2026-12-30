@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>منصة ملخصات واختبارات التأمينات التجارية والاجتماعية — 2027</title>
+  <meta name="description" content="جميع ملخصات الفصول الـ 12 لمادة التأمينات التجارية والاجتماعية مع اختبارات إلكترونية مباشرة لكل فصل بدون تسجيل دخول.">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+
+  <!-- ===== HERO ===== -->
+  <header class="hero">
+    <div class="container hero-inner">
+      <div class="hero-badge">إصدار 2027 • متاح لجميع الطلاب مجاناً وبدون تسجيل</div>
+      <h1>منصة التأمينات التجارية والاجتماعية</h1>
+      <p class="hero-sub">
+        الـ 12 فصل منفصلين ومرتبين بالترتيب — تقدر تقرأ أو تحمّل ملخص كل فصل PDF،
+        وتحت كل فصل مباشرة رابط الاختبار الإلكتروني الخاص بيه.
+      </p>
+
+      <div class="stats-row">
+        <div class="stat-box">
+          <strong>12</strong>
+          <span>فصل منفصل</span>
+        </div>
+        <div class="stat-box">
+          <strong>89</strong>
+          <span>صفحة ملخص</span>
+        </div>
+        <div class="stat-box">
+          <strong id="totalQuestionsStat">304</strong>
+          <span>سؤال اختيار من متعدد</span>
+        </div>
+        <div class="stat-box">
+          <strong>100%</strong>
+          <span>مجاني ومفتوح للجميع</span>
+        </div>
+      </div>
+
+      <div class="hero-actions">
+        <a href="pdfs/all-chapters.pdf" download="ملخص_التأمينات_الكامل_الفصول_1_إلى_12_مع_الأسئلة.pdf" class="btn btn-gold">
+          تحميل الكتاب المجمّع (89 صفحة)
+        </a>
+        <a href="#chapters" class="btn btn-glass">
+          تصفح الفصول والاختبارات
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ===== CREDITS / SOURCES / DUAA ===== -->
+    <section class="credits-card">
+      <div class="credits-top">
+        <div class="credits-author">من إعداد ومراجعة: مدحت محمد</div>
+        <div class="credits-duaa">متنسوناش من خالص دعائكم وأتمنى المحتوى يفيدكم</div>
+      </div>
+      <div class="credits-sources">
+        <strong>المصادر:</strong>
+        الكتاب / مراجعة د. حسام خطاب / أسئلة امتحانات سابقة ومحاضرات وكتاب / محاضرات الجامعة / الباور بوينت
+      </div>
+    </section>
+
+    <!-- ===== FILTER & SEARCH ===== -->
+    <section class="controls-bar" id="chapters">
+      <div class="filter-pills" id="filterPills">
+        <button class="pill active" data-part="all">الكل (12)</button>
+        <button class="pill" data-part="life">تأمينات الحياة (1–2)</button>
+        <button class="pill" data-part="general">التأمينات العامة (3–8)</button>
+        <button class="pill" data-part="social">التأمينات الاجتماعية (9–12)</button>
+      </div>
+      <div class="search-box">
+        <input type="search" id="searchInput" placeholder="ابحث باسم الفصل (مثلاً: الحريق، البحري، البطالة)...">
+      </div>
+    </section>
+
+    <!-- ===== CHAPTERS GRID ===== -->
+    <section class="chapters-grid" id="chaptersGrid"></section>
+  </main>
+
+  <!-- ===== PDF VIEWER MODAL ===== -->
+  <div class="modal" id="pdfModal" aria-hidden="true">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalTitle">عرض الملخص</h3>
+        <div class="modal-actions">
+          <a id="modalOpenNew" href="#" target="_blank" rel="noopener" class="btn btn-gold btn-sm">فتح في صفحة مستقلة</a>
+          <a id="modalDownload" href="#" download class="btn btn-glass btn-sm">تحميل</a>
+          <button type="button" class="modal-close" id="modalClose">إغلاق ✕</button>
+        </div>
+      </div>
+      <iframe class="modal-frame" id="modalFrame" src="about:blank" title="عارض ملف PDF"></iframe>
+    </div>
+  </div>
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="site-footer">
+    <div class="container">
+      <p><strong>من إعداد ومراجعة: مدحت محمد</strong></p>
+      <p>المصادر: الكتاب / مراجعة د. حسام خطاب / أسئلة امتحانات سابقة ومحاضرات وكتاب / محاضرات الجامعة / الباور بوينت</p>
+      <p class="footer-duaa">متنسوناش من خالص دعائكم وأتمنى المحتوى يفيدكم</p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast">تم نسخ رابط الامتحان بنجاح</div>
+
+  <script src="assets/chapters-data.js"></script>
+  <script>
+    (function () {
+      const chapters = window.INSURANCE_CHAPTERS || [];
+      const grid = document.getElementById('chaptersGrid');
+      const searchInput = document.getElementById('searchInput');
+      const pills = Array.from(document.querySelectorAll('#filterPills .pill'));
+      const totalQuestionsStat = document.getElementById('totalQuestionsStat');
+      const toast = document.getElementById('toast');
+
+      const modal = document.getElementById('pdfModal');
+      const modalTitle = document.getElementById('modalTitle');
+      const modalFrame = document.getElementById('modalFrame');
+      const modalOpenNew = document.getElementById('modalOpenNew');
+      const modalDownload = document.getElementById('modalDownload');
+      const modalClose = document.getElementById('modalClose');
+
+      let activePart = 'all';
+
+      const totalQ = chapters.reduce((acc, c) => acc + c.questions.length, 0);
+      totalQuestionsStat.textContent = String(totalQ);
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toast.classList.remove('show'), 2200);
+      }
+
+      function openPdfModal(ch) {
+        modalTitle.textContent = `${ch.label}: ${ch.title}`;
+        modalFrame.src = ch.pdf;
+        modalOpenNew.href = ch.pdf;
+        modalDownload.href = ch.pdf;
+        modalDownload.setAttribute('download', ch.downloadName);
+        modal.classList.add('open');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closePdfModal() {
+        modal.classList.remove('open');
+        modal.setAttribute('aria-hidden', 'true');
+        modalFrame.src = 'about:blank';
+        document.body.style.overflow = '';
+      }
+
+      modalClose.addEventListener('click', closePdfModal);
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closePdfModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal.classList.contains('open')) closePdfModal();
+      });
+
+      function buildExamAbsoluteUrl(chId) {
+        return new URL(`exam.html?ch=${chId}`, window.location.href).href;
+      }
+
+      function render() {
+        const q = searchInput.value.trim().toLowerCase();
+        const filtered = chapters.filter((ch) => {
+          const matchPart = activePart === 'all' || ch.part === activePart;
+          const haystack = `${ch.label} ${ch.title} ${ch.partLabel} فصل ${ch.id}`.toLowerCase();
+          const matchSearch = !q || haystack.includes(q);
+          return matchPart && matchSearch;
+        });
+
+        grid.innerHTML = '';
+        if (!filtered.length) {
+          grid.innerHTML = '<div class="empty-state">لا توجد فصول مطابقة لبحثك حالياً.</div>';
+          return;
+        }
+
+        filtered.forEach((ch) => {
+          const card = document.createElement('article');
+          card.className = 'ch-card';
+
+          const examUrl = `exam.html?ch=${ch.id}`;
+          const googleFormBtn = ch.googleFormUrl
+            ? `<a href="${ch.googleFormUrl}" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="border-color:#5746e3;color:#4338ca;">Google Form</a>`
+            : '';
+
+          card.innerHTML = `
+            <div class="ch-top" style="background: linear-gradient(125deg, #0f172a 0%, ${ch.accent} 100%);">
+              <span class="ch-num-badge">${ch.label}</span>
+              <span class="ch-part-tag">${ch.partLabel}</span>
+            </div>
+            <div class="ch-body">
+              <h2 class="ch-title">${ch.title}</h2>
+              <div class="ch-meta">
+                <span class="chip">${ch.pages} صفحات</span>
+                <span class="chip">${ch.sizeKB} KB</span>
+                <span class="chip green">${ch.questions.length} سؤال اختيار من متعدد</span>
+              </div>
+              <div class="ch-pdf-actions">
+                <button type="button" class="btn btn-primary btn-sm" data-view="${ch.id}">عرض الملخص PDF</button>
+                <a href="${ch.pdf}" download="${ch.downloadName}" class="btn btn-outline btn-sm">تحميل PDF</a>
+              </div>
+            </div>
+            <div class="ch-exam-block">
+              <div class="ch-exam-head">
+                <span>اختبار ${ch.label} الإلكتروني</span>
+                <small>متاح للجميع بدون تسجيل</small>
+              </div>
+              <div class="ch-exam-actions">
+                <a href="${examUrl}" class="btn btn-exam">ابدأ الاختبار (${ch.questions.length} سؤال)</a>
+                ${googleFormBtn}
+                <button type="button" class="btn btn-copy" data-copy="${ch.id}" title="نسخ رابط الامتحان">نسخ الرابط</button>
+              </div>
+            </div>
+          `;
+
+          card.querySelector(`[data-view="${ch.id}"]`).addEventListener('click', () => openPdfModal(ch));
+          card.querySelector(`[data-copy="${ch.id}"]`).addEventListener('click', async () => {
+            const url = buildExamAbsoluteUrl(ch.id);
+            try {
+              await navigator.clipboard.writeText(url);
+              showToast(`تم نسخ رابط اختبار ${ch.label}`);
+            } catch {
+              window.prompt('انسخ رابط الامتحان:', url);
+            }
+          });
+
+          grid.appendChild(card);
+        });
+      }
+
+      pills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          pills.forEach((p) => p.classList.remove('active'));
+          pill.classList.add('active');
+          activePart = pill.dataset.part;
+          render();
+        });
+      });
+
+      searchInput.addEventListener('input', render);
+      render();
+    })();
+  </script>
+</body>
+</html>

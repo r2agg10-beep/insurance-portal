@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>اختبار إلكتروني — التأمينات التجارية والاجتماعية</title>
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body class="exam-body">
+  <div class="exam-wrap">
+    <div class="exam-topbar">
+      <a href="index.html" class="btn btn-outline btn-sm">→ العودة لكل الفصول</a>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a id="openPdfLink" href="#" target="_blank" rel="noopener" class="btn btn-primary btn-sm">فتح ملخص الفصل PDF</a>
+        <button type="button" id="shareBtn" class="btn btn-copy btn-sm">نسخ رابط الاختبار</button>
+      </div>
+    </div>
+
+    <div id="resultContainer" style="display:none;"></div>
+
+    <div class="exam-card title-card">
+      <h1 id="examTitle">اختبار إلكتروني</h1>
+      <div id="examMeta" style="font-size:0.88rem; color:#475569; font-weight:700;"></div>
+      <div class="exam-team-desc">من إعداد ومراجعة: مدحت محمد
+المصادر: الكتاب / مراجعة د. حسام خطاب / أسئلة امتحانات سابقة ومحاضرات وكتاب / محاضرات الجامعة / الباور بوينت
+متنسوناش من خالص دعائكم وأتمنى المحتوى يفيدكم</div>
+    </div>
+
+    <div class="exam-progress-wrap" id="progressWrap">
+      <div class="exam-progress-text">
+        <span id="progressLabel">تمت الإجابة على 0 من 0</span>
+        <span id="progressPct">0%</span>
+      </div>
+      <div class="exam-progress-bar">
+        <div class="exam-progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <form id="examForm" novalidate>
+      <div class="exam-card" id="nameCard">
+        <div class="q-header">
+          <p class="q-title">إكتب إسمك ثنائي <span class="req-star">*</span></p>
+          <span class="q-pts">مطلوب</span>
+        </div>
+        <input type="text" id="studentName" class="name-input" placeholder="اكتب اسمك هنا..." required>
+      </div>
+
+      <div id="questionsContainer"></div>
+
+      <div id="formActions" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-top:16px;">
+        <button type="submit" class="btn btn-exam" style="max-width:220px; padding:12px 24px; font-size:1rem;">إرسال وتصحيح الاختبار</button>
+        <button type="button" id="resetBtn" class="btn btn-outline btn-sm">محو الإجابات</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="toast" id="toast">تم نسخ رابط الاختبار بنجاح</div>
+
+  <script src="assets/chapters-data.js"></script>
+  <script>
+    (function () {
+      const LETTERS = ['A', 'B', 'C', 'D', 'E'];
+      const chapters = window.INSURANCE_CHAPTERS || [];
+      const params = new URLSearchParams(window.location.search);
+      const chId = parseInt(params.get('ch') || '1', 10);
+      const ch = chapters.find((c) => c.id === chId) || chapters[0];
+
+      const examTitle = document.getElementById('examTitle');
+      const examMeta = document.getElementById('examMeta');
+      const openPdfLink = document.getElementById('openPdfLink');
+      const shareBtn = document.getElementById('shareBtn');
+      const questionsContainer = document.getElementById('questionsContainer');
+      const examForm = document.getElementById('examForm');
+      const studentNameInput = document.getElementById('studentName');
+      const nameCard = document.getElementById('nameCard');
+      const progressLabel = document.getElementById('progressLabel');
+      const progressPct = document.getElementById('progressPct');
+      const progressFill = document.getElementById('progressFill');
+      const resultContainer = document.getElementById('resultContainer');
+      const formActions = document.getElementById('formActions');
+      const resetBtn = document.getElementById('resetBtn');
+      const toast = document.getElementById('toast');
+
+      if (!ch) {
+        examTitle.textContent = 'لم يتم العثور على هذا الاختبار';
+        return;
+      }
+
+      document.title = `اختبار ${ch.label}: ${ch.title}`;
+      examTitle.textContent = `اختبار ${ch.label}: ${ch.title}`;
+      examMeta.textContent = `${ch.questions.length} سؤال اختيار من متعدد • درجة واحدة لكل سؤال • مفتوح للجميع بدون تسجيل دخول`;
+      openPdfLink.href = ch.pdf;
+
+      let graded = false;
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toast.classList.remove('show'), 2200);
+      }
+
+      shareBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(window.location.href);
+          showToast('تم نسخ رابط الاختبار للمشاركة');
+        } catch {
+          window.prompt('انسخ رابط الاختبار:', window.location.href);
+        }
+      });
+
+      function updateProgress() {
+        const total = ch.questions.length;
+        let answered = 0;
+        ch.questions.forEach((item) => {
+          if (document.querySelector(`input[name="q_${item.n}"]:checked`)) answered++;
+        });
+        const pct = total ? Math.round((answered / total) * 100) : 0;
+        progressLabel.textContent = `تمت الإجابة على ${answered} من ${total}`;
+        progressPct.textContent = `${pct}%`;
+        progressFill.style.width = `${pct}%`;
+      }
+
+      function renderQuestions() {
+        questionsContainer.innerHTML = '';
+        ch.questions.forEach((item) => {
+          const card = document.createElement('div');
+          card.className = 'exam-card';
+          card.id = `card_q_${item.n}`;
+
+          const optsHtml = item.opts
+            .map((opt, idx) => `
+              <label class="opt-label" data-q="${item.n}" data-idx="${idx}">
+                <input type="radio" name="q_${item.n}" value="${idx}">
+                <span><strong dir="ltr" style="display:inline-block; unicode-bidi:isolate;">${LETTERS[idx]})</strong> ${opt}</span>
+              </label>
+            `)
+            .join('');
+
+          card.innerHTML = `
+            <div class="q-header">
+              <p class="q-title">${item.n}- ${item.q} <span class="req-star">*</span></p>
+              <span class="q-pts">نقطة واحدة</span>
+            </div>
+            <div>${optsHtml}</div>
+          `;
+
+          card.addEventListener('change', () => {
+            if (!graded) {
+              card.classList.remove('unanswered');
+              updateProgress();
+            }
+          });
+
+          questionsContainer.appendChild(card);
+        });
+        updateProgress();
+      }
+
+      function resetExam() {
+        graded = false;
+        examForm.reset();
+        resultContainer.style.display = 'none';
+        resultContainer.innerHTML = '';
+        formActions.style.display = 'flex';
+        document.querySelectorAll('.exam-card').forEach((c) => c.classList.remove('unanswered'));
+        document.querySelectorAll('.opt-label').forEach((l) => l.classList.remove('correct', 'wrong'));
+        document.querySelectorAll('input[type="radio"], #studentName').forEach((el) => {
+          el.disabled = false;
+        });
+        updateProgress();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      resetBtn.addEventListener('click', () => {
+        if (confirm('هل تريد محو جميع إجاباتك والبدء من جديد؟')) {
+          resetExam();
+        }
+      });
+
+      examForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (graded) return;
+
+        const name = studentNameInput.value.trim();
+        let firstError = null;
+        if (!name) {
+          nameCard.classList.add('unanswered');
+          firstError = nameCard;
+        } else {
+          nameCard.classList.remove('unanswered');
+        }
+
+        ch.questions.forEach((item) => {
+          const card = document.getElementById(`card_q_${item.n}`);
+          const checked = document.querySelector(`input[name="q_${item.n}"]:checked`);
+          if (!checked) {
+            card.classList.add('unanswered');
+            if (!firstError) firstError = card;
+          } else {
+            card.classList.remove('unanswered');
+          }
+        });
+
+        if (firstError) {
+          firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          showToast('من فضلك اكتب اسمك وأجب عن جميع الأسئلة');
+          return;
+        }
+
+        // Grade!
+        graded = true;
+        let score = 0;
+        ch.questions.forEach((item) => {
+          const selected = parseInt(
+            document.querySelector(`input[name="q_${item.n}"]:checked`).value,
+            10
+          );
+          const labels = document.querySelectorAll(`.opt-label[data-q="${item.n}"]`);
+          labels.forEach((lbl) => {
+            const idx = parseInt(lbl.dataset.idx, 10);
+            if (idx === item.ans) lbl.classList.add('correct');
+            else if (idx === selected && selected !== item.ans) lbl.classList.add('wrong');
+          });
+          if (selected === item.ans) score++;
+        });
+
+        document.querySelectorAll('input[type="radio"], #studentName').forEach((el) => {
+          el.disabled = true;
+        });
+
+        const total = ch.questions.length;
+        const pct = Math.round((score / total) * 100);
+        let msg = 'ممتاز جداً! بالتوفيق في الامتحان';
+        if (pct < 50) msg = 'حاول تاني بعد مراجعة الملخص وهتقفلها إن شاء الله';
+        else if (pct < 75) msg = 'مستوى جيد! راجع الأسئلة المتلونة بالأحمر عشان تثبت المعلومة';
+        else if (pct < 90) msg = 'شاطر جداً! باقي تكة وتوصل للدرجة النهائية';
+
+        resultContainer.style.display = 'block';
+        resultContainer.innerHTML = `
+          <div class="result-banner">
+            <div style="font-size:1rem; font-weight:700; opacity:0.95;">نتيجة الطالب: ${name}</div>
+            <div class="result-score">${score} / ${total} (${pct}%)</div>
+            <div style="margin:6px 0 14px; font-weight:700; color:#e0e7ff;">${msg}</div>
+            <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+              <button type="button" class="btn btn-gold btn-sm" id="retakeBtn">إعادة الاختبار</button>
+              <a href="index.html" class="btn btn-glass btn-sm">العودة لكل الفصول</a>
+            </div>
+          </div>
+        `;
+        document.getElementById('retakeBtn').addEventListener('click', resetExam);
+        formActions.style.display = 'none';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      studentNameInput.addEventListener('input', () => {
+        if (studentNameInput.value.trim()) nameCard.classList.remove('unanswered');
+      });
+
+      renderQuestions();
+    })();
+  </script>
+</body>
+</html>
